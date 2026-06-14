@@ -2,10 +2,11 @@ name: Publish Container
 
 on:
   push:
-    branches: [main]
+    branches:
+      - master
     paths:
       - .docker/**
-      - .github/workflows/publish-container.yml
+      - .github/workflows/publish-container.yaml
   workflow_dispatch:
 
 # Cancel superseded runs on the same ref to avoid redundant multi-arch builds.

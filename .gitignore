@@ -1,0 +1,7 @@
+# Single-user Ghidra projects and persisted user settings (host-side state).
+/ghidra-projects/
+
+# Ghidra lock/temp artifacts.
+*.gpr
+*.rep/
+*.lock

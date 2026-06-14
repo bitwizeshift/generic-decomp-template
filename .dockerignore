@@ -1,0 +1,3 @@
+# Exclude the whole build context except the one file the Dockerfile copies.
+*
+!.docker/entrypoint.sh

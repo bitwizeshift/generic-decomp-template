@@ -1,0 +1,46 @@
+{
+  "name": "generic-decomp-template",
+  // Build locally from the same Dockerfile the CI publishes, but pull cached
+  // layers from GHCR when present: fast first-open when the image exists,
+  // full build otherwise. Context is the repo root so the Dockerfile can COPY
+  // .docker/entrypoint.sh.
+  "build": {
+    "dockerfile": "../.docker/dev-container.dockerfile",
+    "context": "..",
+    "cacheFrom": ["ghcr.io/bitwizeshift/generic-decomp-template:latest"]
+  },
+  "remoteUser": "vscode",
+  "containerEnv": {
+    "GHIDRA_INSTALL_DIR": "/opt/ghidra",
+    // Lets the Ghidra GUI also be launched from the dev-container terminal on
+    // Linux/WSL. macOS launches it via scripts/ghidra-gui.sh (TCP DISPLAY).
+    "DISPLAY": "${localEnv:DISPLAY}"
+  },
+  "mounts": [
+    // Linux/WSL X11 socket; harmless on macOS where TCP DISPLAY is used instead.
+    "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind,consistency=cached"
+  ],
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "llvm-vs-code-extensions.vscode-clangd",
+        "ms-vscode.cmake-tools",
+        "twxs.cmake",
+        "vscjava.vscode-java-pack",
+        "ms-python.python",
+        "redhat.vscode-yaml",
+        "timonwong.shellcheck",
+        "foxundermoon.shell-format"
+      ],
+      "settings": {
+        "clangd.path": "/opt/local/llvm-21/bin/clangd",
+        "cmake.generator": "Ninja",
+        "C_Cpp.intelliSenseEngine": "disabled",
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "files.eol": "\n",
+        "files.insertFinalNewline": true,
+        "files.trimTrailingWhitespace": true
+      }
+    }
+  }
+}

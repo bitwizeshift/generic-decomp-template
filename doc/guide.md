@@ -11,6 +11,7 @@ root with `git rev-parse`, so they work from any directory inside the repo.
 - [Opening the GUI](#opening-the-gui)
 - [GUI scripts](#gui-scripts)
 - [Headless and CLI scripts](#headless-and-cli-scripts)
+- [MCP integration (Claude)](#mcp-integration-claude)
 - [Configuration](#configuration)
 
 ## Setup
@@ -49,7 +50,7 @@ the repo persist state across runs, both gitignored:
 - `ghidra-projects/.home/` is the container's `HOME`, where Ghidra keeps its
   user settings (`.config/ghidra`).
 
-The project directory name must not begin with `.` — Ghidra rejects such
+The project directory name must not begin with `.` -- Ghidra rejects such
 project locations.
 
 ## Opening the GUI
@@ -153,7 +154,7 @@ scripts/ghidra-headless.sh ghidra-projects example-project \
 
 ### `ghidra-pyghidra.sh`
 
-Wraps `pyghidraRun` — Ghidra under a native CPython interpreter.
+Wraps `pyghidraRun` -- Ghidra under a native CPython interpreter.
 
 ```sh
 scripts/ghidra-pyghidra.sh /workspace/path/to/script.py
@@ -161,7 +162,7 @@ scripts/ghidra-pyghidra.sh /workspace/path/to/script.py
 
 ### `ghidra-jshell.sh`
 
-Wraps `jshellRun` — a Java REPL preloaded with the Ghidra classpath.
+Wraps `jshellRun` -- a Java REPL preloaded with the Ghidra classpath.
 
 ```sh
 scripts/ghidra-jshell.sh
@@ -200,6 +201,48 @@ Runs any other tool under Ghidra's `support/` directory (e.g. `convertStorage`,
 scripts/ghidra-support.sh convertStorage --help
 ```
 
+## MCP integration
+
+[GhidraMCP](https://github.com/bethington/ghidra-mcp) is staged into the image so
+Claude (or any MCP client) can drive Ghidra over the
+[Model Context Protocol](https://modelcontextprotocol.io).
+
+This provides a [`.mcp.json`](../.mcp.json) defining a `ghidra` MCP server,
+which is used in a pre-defined [`.claude/settings.json`](../.claude/settings.json)
+configuration.
+
+It runs **headless** (no GUI/X11) as two pieces inside the container:
+
+- a long-running **server** (`GhidraMCPHeadlessServer`) that binds a REST API to
+  the container's loopback (`127.0.0.1:8089`), and
+- a **stdio bridge** (`bridge_mcp_ghidra.py`) that Claude launches; it is run with
+  `docker exec` *inside* the server container, so it reaches the loopback API
+  without exposing a port or needing an auth token.
+
+The server's settings/logs live on a container-local `HOME` (not the bind mount),
+because Ghidra's restrictive settings-dir permissions don't survive the macOS
+bind mount. The Ghidra **project** still persists on the host under
+`ghidra-projects/` via `PROJECT_PATH`.
+
+### `ghidra-mcp-server.sh`
+
+Starts/stops the headless server container. Start it before using the `ghidra`
+tools in Claude. Optionally pass a target binary (a path anywhere under the repo)
+to import on startup; otherwise the server starts program-less and you import one
+from Claude with the `import_file` tool. On a fresh setup with no project yet, the
+server logs a benign `No .gpr file found` and runs without a program loaded.
+
+```sh
+scripts/ghidra-mcp-server.sh start path/to/binary   # or: start (import later)
+scripts/ghidra-mcp-server.sh status                 # running + REST-ready probe
+scripts/ghidra-mcp-server.sh logs -f
+scripts/ghidra-mcp-server.sh stop
+```
+
+Ghidra takes ~15s to initialize; `status` reports when the REST API is answering.
+For ad-hoc debugging you can hit the API from inside the container, e.g.
+`docker exec ghidra-mcp-server curl -s http://127.0.0.1:8089/check_connection`.
+
 ## Configuration
 
 There are several variables that can be overridden from the environment to
@@ -225,6 +268,21 @@ configure the scripts' behavior. They are defined below:
   bridge.
 
 - `XQUARTZ_BRIDGE_PORT` - Configures the TCP port for the macOS XQuartz bridge.
+
+- `GHIDRA_MCP_SERVER_CONTAINER` - Configures the name of the headless MCP server
+  container (also the target of `docker exec` for the bridge). By default, this
+  is `ghidra-mcp-server`.
+
+- `GHIDRA_MCP_PORT` - Configures the loopback port the headless MCP server listens
+  on inside the container. By default, this is `8089`.
+
+- `GHIDRA_MCP_BIND_ADDRESS` - Configures the server's bind address. By default,
+  this is `127.0.0.1`; binding a non-loopback address requires the server's
+  `GHIDRA_MCP_AUTH_TOKEN` to be set.
+
+- `GHIDRA_MCP_CONTAINER_HOME` - Configures the container-local `HOME` the MCP
+  server uses for its (ephemeral) settings and logs. By default, this is
+  `/tmp/ghidra-mcp-home`.
 
 Example:
 

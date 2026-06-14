@@ -1,3 +1,4 @@
-# Exclude the whole build context except the one file the Dockerfile copies.
+# Exclude the whole build context except the files the Dockerfile copies.
 *
 !.docker/entrypoint.sh
+!.docker/ghidra-mcp-headless.sh

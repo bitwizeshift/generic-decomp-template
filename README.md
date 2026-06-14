@@ -13,9 +13,8 @@
 
 </div>
 
-A small template repository/toolkit for creating a PSX decompilation project
-using a containerized
-environment to simplify reverse-engineering efforts.
+A small template repository/toolkit for creating a generic decompilation project
+using a containerized environment to simplify reverse-engineering efforts.
 
 <!-- Status -->
 [ci-badge]: https://github.com/bitwizeshift/generic-decomp-template/actions/workflows/publish-container.yml/badge.svg
@@ -71,11 +70,19 @@ scripts/setup.sh
 
 # Launch the Ghidra GUI (forwarded to the host X server).
 scripts/ghidra-gui.sh
+
+# Or drive Ghidra from Claude over MCP: start the headless server, then use the
+# `ghidra` MCP server (pre-wired in .mcp.json). Run `/mcp` in Claude to confirm.
+scripts/ghidra-mcp-server.sh start path/to/binary
 ```
 
 The Ghidra wrapper scripts use the locally-built image when present, and
 otherwise pull `ghcr.io/bitwizeshift/generic-decomp-template:latest`.
 Ghidra projects are written to `ghidra-projects/` in the repo root (gitignored).
+
+[GhidraMCP](https://github.com/bethington/ghidra-mcp) is bundled so Claude (or any
+MCP client) can analyze programs headlessly; see the
+[MCP integration guide](doc/guide.md#mcp-integration-claude).
 
 Full more information about per-script usage, GUI setup, and container
 information are documented in the [user guide](doc/guide.md).

@@ -34,6 +34,10 @@ function main {
     --build-arg "CMAKE_VERSION=${CMAKE_VERSION}" \
     --build-arg "NINJA_VERSION=${NINJA_VERSION}" \
     --build-arg "LLVM_VERSION=${LLVM_VERSION}" \
+    --build-arg "GHIDRAMCP_VERSION=${GHIDRAMCP_VERSION}" \
+    --build-arg "GHIDRAMCP_ZIP_SHA256=${GHIDRAMCP_ZIP_SHA256}" \
+    --build-arg "GHIDRAMCP_BRIDGE_SHA256=${GHIDRAMCP_BRIDGE_SHA256}" \
+    --build-arg "GHIDRAMCP_REQ_SHA256=${GHIDRAMCP_REQ_SHA256}" \
     "${@}" \
     "${REPO_ROOT}"
 }

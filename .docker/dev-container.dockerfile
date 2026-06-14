@@ -143,6 +143,36 @@ RUN cd /opt/ghidra/support/gradle &&                                           \
     ./gradlew --no-daemon buildNatives &&                                      \
     rm -rf /root/.gradle
 
+# GhidraMCP (https://github.com/bethington/ghidra-mcp) — exposes Ghidra to MCP
+# clients (e.g. Claude). It is run headless: `GhidraMCPHeadlessServer` is a plain
+# `java -cp` process (Ghidra used as a library, no GUI/X11), and a Python stdio
+# bridge translates MCP <-> the server's REST API.
+ARG GHIDRAMCP_VERSION=5.13.1
+ARG GHIDRAMCP_ZIP_SHA256=833df47c2694fdb99337a129335311b441555310eade4319f6d994e558a62a85
+ARG GHIDRAMCP_BRIDGE_SHA256=0c5a0c7182e964372d2c9cbbfe489bbd42c00efc585ac75b3d4af0b6ef673e02
+ARG GHIDRAMCP_REQ_SHA256=6c26c66ee830b1f46803b0165543855ccb379b55ef845d425c41ae0a2160bc92
+RUN base="https://github.com/bethington/ghidra-mcp/releases/download/v${GHIDRAMCP_VERSION}" && \
+    mkdir -p /opt/ghidra-mcp &&                                                \
+    curl -fsSL -o /tmp/ghidra-mcp.zip "${base}/GhidraMCP-${GHIDRAMCP_VERSION}.zip" && \
+    echo "${GHIDRAMCP_ZIP_SHA256}  /tmp/ghidra-mcp.zip" | sha256sum -c - &&    \
+    curl -fsSL -o /opt/ghidra-mcp/bridge_mcp_ghidra.py "${base}/bridge_mcp_ghidra.py" && \
+    echo "${GHIDRAMCP_BRIDGE_SHA256}  /opt/ghidra-mcp/bridge_mcp_ghidra.py" | sha256sum -c - && \
+    curl -fsSL -o /opt/ghidra-mcp/requirements.txt "${base}/requirements.txt" && \
+    echo "${GHIDRAMCP_REQ_SHA256}  /opt/ghidra-mcp/requirements.txt" | sha256sum -c - && \
+    unzip -q /tmp/ghidra-mcp.zip -d /tmp/ghidra-mcp &&                         \
+    cp "$(find /tmp/ghidra-mcp -name 'GhidraMCP-*.jar' | head -1)" /opt/ghidra-mcp/GhidraMCP.jar && \
+    jar tf /opt/ghidra-mcp/GhidraMCP.jar > /tmp/ghidra-mcp-jar.list &&         \
+    grep 'com/xebyte/headless/GhidraMCPHeadlessServer' /tmp/ghidra-mcp-jar.list >/dev/null && \
+    rm -f /tmp/ghidra-mcp-jar.list &&                                          \
+    python3 -m venv /opt/ghidra-mcp/venv &&                                    \
+    /opt/ghidra-mcp/venv/bin/pip install --no-cache-dir                        \
+      -r /opt/ghidra-mcp/requirements.txt &&                                   \
+    chmod -R a+rX /opt/ghidra-mcp &&                                           \
+    rm -rf /tmp/ghidra-mcp /tmp/ghidra-mcp.zip
+ENV GHIDRA_MCP_HOME="/opt/ghidra-mcp"
+COPY .docker/ghidra-mcp-headless.sh /opt/ghidra-mcp/run-headless-server.sh
+RUN chmod +x /opt/ghidra-mcp/run-headless-server.sh
+
 COPY .docker/entrypoint.sh /opt/local/runtime/entrypoint.sh
 RUN chmod +x /opt/local/runtime/entrypoint.sh
 

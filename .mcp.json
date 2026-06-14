@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ghidra": {
+      "command": "./scripts/ghidra-mcp.sh",
+      "args": []
+    }
+  }
+}
